@@ -3,10 +3,13 @@
 // build the @supabase/ssr cookie, and fetch the live console pages AS the
 // logged-in admin to prove they render (catches server-component render errors
 // that an unauthenticated probe would miss). Optionally checks key UX markers.
+// Admins and managers must use two-step: the account needs it turned on and
+// ADMIN_TOTP_SECRET set, so the smoke can answer the challenge like a person.
 //   Usage:  node scripts/auth-smoke.mjs            (defaults to the live site)
 //           BASE=http://localhost:3000 node scripts/auth-smoke.mjs
 import { createClient } from "@supabase/supabase-js";
 import { loadEnv } from "./lib/env.mjs";
+import { completeMfa } from "./lib/auth-smoke-mfa.mjs";
 
 // Env precedence: process.env (CI secrets) over web/.env.local (local dev).
 const env = loadEnv();
@@ -26,10 +29,19 @@ if (v.error || !v.data.session) { console.error("verifyOtp failed:", v.error?.me
 // @supabase/ssr cookie: "base64-" + base64url(JSON(session)), chunked at 3180.
 const val = "base64-" + Buffer.from(JSON.stringify(v.data.session)).toString("base64url");
 const name = `sb-${ref}-auth-token`;
-const cookie = (val.length <= 3180
+let cookie = (val.length <= 3180
   ? [[name, val]]
   : Array.from({ length: Math.ceil(val.length / 3180) }, (_, n) => [`${name}.${n}`, val.slice(n * 3180, n * 3180 + 3180)])
 ).map(([k, vv]) => `${k}=${vv}`).join("; ");
+
+const maskedEmail = EMAIL.replace(/^(.{2}).*(@.*)$/, "$1***$2");
+console.log(`Authenticated smoke as ${maskedEmail} → ${BASE}\n`);
+try {
+  cookie = await completeMfa({ base: BASE, cookie, totpSecret: env.ADMIN_TOTP_SECRET });
+} catch (e) {
+  console.error("FAIL two-step:", e.message);
+  process.exit(1);
+}
 
 // Resolve one real project id so we also walk the richest page (Charter / Board /
 // Gantt / Activity / Risks / Issues tabs all live on the project detail page).
@@ -43,8 +55,6 @@ const pages = [
 ];
 
 let pass = 0, fail = 0;
-const maskedEmail = EMAIL.replace(/^(.{2}).*(@.*)$/, "$1***$2");
-console.log(`Authenticated smoke as ${maskedEmail} → ${BASE}\n`);
 for (const p of pages) {
   try {
     const r = await fetch(BASE + p, { headers: { Cookie: cookie }, redirect: "manual" });
