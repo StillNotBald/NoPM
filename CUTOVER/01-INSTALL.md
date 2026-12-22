@@ -45,7 +45,7 @@ Then fill in every value in `web/.env.local` (gitignored — never commit it). E
 | `NOPM_TOKEN_PREFIX` | Prefix for scoped Bearer PATs (`npm_`). Leave as shipped unless you have a reason to change it. |
 | `NOPM_ENCRYPTION_KEY` | Server-only. AES-256-GCM key for BYOK assistant credentials at rest — generate with `openssl rand -base64 32`. Losing/rotating this orphans any stored BYOK provider keys. |
 | `DEMO_EMAIL` / `DEMO_PASSWORD` | Server-only. Backs `POST /api/auth/demo-login` (the public "Try the live demo" button, R-53). Optional if you don't want a public demo entry. |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Used by ops scripts only (`scripts/bootstrap.mjs` mints the first admin login; `scripts/auth-smoke.mjs` mints a session for `ADMIN_EMAIL`). Not read by the running app. |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Used by ops scripts only (`scripts/bootstrap.mjs` mints the first admin login; `scripts/auth-smoke.mjs` mints a session for `ADMIN_EMAIL`; admins must have two-step on, so it also needs `ADMIN_TOTP_SECRET`, that account's manual entry secret). Not read by the running app. |
 | `NOPM_API_URL` | Base URL the `nopm` CLI / MCP server call. Also settable per-invocation via `nopm auth set-token`. |
 | `NOPM_TOKEN` | A scoped `npm_…` PAT for CLI/MCP use — mint one from the console's Settings → API Tokens once you have an admin login (see step 6). |
 | `NOPM_DEMO_LLM_PROVIDER` / `NOPM_DEMO_LLM_KEY` / `NOPM_DEMO_LLM_MODEL` | Optional, server-only. An owner-funded LLM key so the BYOK assistant works on the public demo without a visitor pasting their own key. Rate-limited server-side. Leave unset to disable. |
