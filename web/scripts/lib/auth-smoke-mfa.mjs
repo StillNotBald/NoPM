@@ -8,13 +8,17 @@ import { authenticator } from "otplib";
 const SETUP =
   "Setup: sign in to the site as the ADMIN_EMAIL account, open Settings > " +
   "Two-factor authentication, turn it on, and store the manual entry secret " +
-  "as the repository secret ADMIN_TOTP_SECRET.";
+  "as the repository secret ADMIN_TOTP_SECRET. The secret is shown only while " +
+  "turning two-step on; if it is already on and the secret was not kept, turn " +
+  "it off and on again.";
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Returns the Cookie header to use for the page walk (with `nopm_mfa` added
  * when the account has two-step on) or throws with a plain reason.
  */
-export async function completeMfa({ base, cookie, totpSecret, fetchImpl = fetch, log = console.log }) {
+export async function completeMfa({ base, cookie, totpSecret, fetchImpl = fetch, log = console.log, wait = sleep }) {
   const statusRes = await fetchImpl(`${base}/api/auth/mfa`, { headers: { Cookie: cookie }, redirect: "manual" });
   if (statusRes.status !== 200) {
     throw new Error(`Could not read the two-step status: GET /api/auth/mfa answered ${statusRes.status}.`);
@@ -41,6 +45,10 @@ export async function completeMfa({ base, cookie, totpSecret, fetchImpl = fetch,
   if (!/^[A-Z2-7]{16,}=*$/.test(secret)) {
     throw new Error(`ADMIN_TOTP_SECRET is not a base32 authenticator secret (the manual entry secret, not a 6-digit code). ${SETUP}`);
   }
+
+  // The app accepts only the current 30-second code: near the end, use the next one.
+  const left = authenticator.timeRemaining();
+  if (left <= 5) await wait((left + 1) * 1000);
 
   const res = await fetchImpl(`${base}/api/auth/mfa/challenge`, {
     method: "POST",
