@@ -2,17 +2,23 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-**A lite, API-first project-management tool your AI agent operates** — like the `aws` / `supabase` / `hubspot` CLIs, but for project governance. NoPM bundles no LLM; *your* agent (Claude Code, Cursor, Copilot, any MCP client) drives it over a documented REST API + scoped token.
+**Project governance your AI agent can operate, with a second person's approval built in.**
 
-**Positioning:** NoPM does not replace Jira, Slack, or Teams; it is the governed record beside them. Lite and fast, not ClickUp.
+NoPM keeps a project's plan, risks, decisions and change requests. Your own agent (Claude Code, Cursor, Copilot or any MCP client) does the data entry through a documented API. Destructive actions wait for a second person to approve them, and every change goes into an append-only audit log.
 
-The differentiator is **institutional governance built into the data layer**: an immutable audit log, scoped Bearer tokens, and maker-checker (four-eyes) approval on destructive actions — enforced by the database, not bolted onto the UI.
+It is for PMOs and delivery leads who want agents to take on the admin without skipping approval. It sits beside Jira, Slack and Teams as the governed record.
 
-> Live at **stillnotbald.com** · [Case study](https://stillnotbald.com/case-study) · [OpenAPI](https://stillnotbald.com/api/openapi.json) · [llms.txt](https://stillnotbald.com/llms.txt)
->
-> **Try it without signing up:** open [stillnotbald.com/login](https://stillnotbald.com/login) and press **Try the live demo**. You land in a shared, seeded workspace as a manager, who can approve other people's requests but never their own.
+[**Try the live demo**](https://stillnotbald.com/login) (no sign-up) · [Case study](https://stillnotbald.com/case-study) · [OpenAPI](https://stillnotbald.com/api/openapi.json) · [llms.txt](https://stillnotbald.com/llms.txt)
+
+The demo is a shared, seeded workspace. You join as a manager, who can approve other people's requests and never your own.
 
 ![NoPM portfolio roadmap: program rollup with budget variance, capacity and open high risks above a Gantt of projects with baseline slip](docs/images/console-portfolio.png)
+
+## Worth a look
+
+- **The database protects the audit log.** A trigger in the [governance migration](web/supabase/migrations/20260608000006_governance.sql) rejects updates and deletes.
+- **One API for people and agents.** REST, a command-line tool and an MCP server share the same permission scopes.
+- **Traceable requirements.** Each one maps to code and tests in the [traceability matrix](requirements/TRACEABILITY.md), checked in CI.
 
 ## Three agent surfaces, one governed API
 
